@@ -8,7 +8,7 @@ local CoreGui = game:GetService("CoreGui")
 
 local YonohubGui = {}
 YonohubGui.__index = YonohubGui
-YonohubGui.Version = "2.0.0"
+YonohubGui.Version = "2.0.1"
 
 local DefaultTheme = {
 	PanelBg = Color3.fromRGB(18, 20, 26),
@@ -679,6 +679,7 @@ function YonohubGui.new(options)
 	headerFix.BackgroundColor3 = DefaultTheme.HeaderBg
 	headerFix.BorderSizePixel = 0
 	headerFix.ZIndex = 4
+	headerBar:FindFirstChildOfClass("UICorner")
 	headerFix.Parent = headerBar
 
 	local accentBar = Instance.new("Frame")
@@ -823,17 +824,18 @@ function YonohubGui.new(options)
 	tabBar.BackgroundTransparency = 1
 	tabBar.BorderSizePixel = 0
 	tabBar.ScrollBarThickness = 2
-	tabBar.ScrollingDirection = Enum.ScrollingDirection.X
-	tabBar.AutomaticCanvasSize = Enum.AutomaticSize.X
+	tabBar.ScrollingDirection = Enum.ScrollingDirection.None
+	tabBar.AutomaticCanvasSize = Enum.AutomaticSize.None
 	tabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
 	tabBar.ZIndex = 4
 	tabBar.Parent = content
 
-	local tabLayout = Instance.new("UIListLayout")
-	tabLayout.FillDirection = Enum.FillDirection.Horizontal
-	tabLayout.Padding = UDim.new(0, 6)
-	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	tabLayout.Parent = tabBar
+	local tabGrid = Instance.new("UIGridLayout")
+	tabGrid.FillDirection = Enum.FillDirection.Horizontal
+	tabGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	tabGrid.CellPadding = UDim2.fromOffset(6, 0)
+	tabGrid.CellSize = UDim2.fromOffset(70, tabBarHeight)
+	tabGrid.Parent = tabBar
 
 	local tabs = {}
 	local tabOrderCounter = 0
@@ -889,6 +891,43 @@ function YonohubGui.new(options)
 		return math.clamp(total, minExpandedHeight, maxExpandedHeight)
 	end
 
+	local function getOrderedTabs()
+		local list = {}
+		for _, t in pairs(tabs) do
+			table.insert(list, t)
+		end
+		table.sort(list, function(a, b)
+			return a.button.LayoutOrder < b.button.LayoutOrder
+		end)
+		return list
+	end
+
+	local function refreshAllTabSizes()
+		local list = getOrderedTabs()
+		local count = #list
+		if count == 0 then return end
+
+		local totalGap = 6 * math.max(0, count - 1)
+		local availW = math.max(120, tabBar.AbsoluteSize.X)
+		local cellW = math.floor((availW - totalGap) / count)
+
+		if cellW < 56 then
+			tabBar.ScrollingDirection = Enum.ScrollingDirection.X
+			tabBar.AutomaticCanvasSize = Enum.AutomaticSize.X
+			tabGrid.CellSize = UDim2.fromOffset(64, tabBarHeight)
+			tabBar.CanvasSize = UDim2.fromOffset(count * 70, 0)
+		else
+			tabBar.ScrollingDirection = Enum.ScrollingDirection.None
+			tabBar.AutomaticCanvasSize = Enum.AutomaticSize.None
+			tabGrid.CellSize = UDim2.fromOffset(cellW, tabBarHeight)
+			tabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+		end
+	end
+
+	track(tabBar:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		refreshAllTabSizes()
+	end))
+
 	local function createPageTab(tabId, labelText, order)
 		local page = Instance.new("ScrollingFrame")
 		page.Name = "Page_" .. tabId
@@ -908,7 +947,7 @@ function YonohubGui.new(options)
 		btn.Name = "Tab_" .. tabId
 		btn.Text = labelText
 		btn.LayoutOrder = order
-		btn.Size = UDim2.new(0, 74, 1, 0)
+		btn.Size = UDim2.fromOffset(64, tabBarHeight)
 		btn.BackgroundColor3 = currentRowBgColor
 		btn.TextColor3 = DefaultTheme.TextMuted
 		btn.Font = Enum.Font.GothamBold
@@ -936,34 +975,7 @@ function YonohubGui.new(options)
 			items = {},
 		}
 		tabs[tabId] = entry
-
-		local function refreshTabWidths()
-			local list = {}
-			for _, t in pairs(tabs) do
-				table.insert(list, t)
-			end
-			table.sort(list, function(a, b) return a.button.LayoutOrder < b.button.LayoutOrder end)
-			local count = #list
-			if count <= 3 then
-				tabBar.ScrollingDirection = Enum.ScrollingDirection.None
-				tabBar.AutomaticCanvasSize = Enum.AutomaticSize.None
-				tabBar.CanvasSize = UDim2.new(0, 0, 0, 0)
-				local totalGap = 6 * math.max(0, count - 1)
-				for _, t in ipairs(list) do
-					t.button.Size = UDim2.new(1 / count, -totalGap / count, 1, 0)
-				end
-			else
-				tabBar.ScrollingDirection = Enum.ScrollingDirection.X
-				tabBar.AutomaticCanvasSize = Enum.AutomaticSize.X
-				for _, t in ipairs(list) do
-					local w = math.max(66, math.min(110, #t.label * 8 + 20))
-					t.button.Size = UDim2.fromOffset(w, tabBarHeight)
-				end
-			end
-		end
-
-		entry.refreshWidths = refreshTabWidths
-		refreshTabWidths()
+		refreshAllTabSizes()
 		return entry
 	end
 
@@ -3984,7 +3996,6 @@ function YonohubGui.new(options)
 	return controller
 end
 
--- Daftarkan otomatis ke global env agar gampang dipanggil antar script
 local globalEnv = getEnvTable()
 if globalEnv then
 	globalEnv.YonohubGui = YonohubGui
