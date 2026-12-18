@@ -4782,6 +4782,23 @@ function YonohubGui.new(options)
 		return tabName
 	end
 
+	function controller:RenameTab(oldName, newName)
+		oldName, newName = tostring(oldName), tostring(newName)
+		if oldName == newName then return true end
+		if not tabPages[oldName] or tabPages[newName] then return false end
+		tabPages[newName] = tabPages[oldName]
+		tabPages[oldName] = nil
+		local idx = table.find(tabOrder, oldName)
+		if idx then
+			tabOrder[idx] = newName
+		end
+		if activeTab == oldName then
+			activeTab = newName
+		end
+		rebuildTabBar()
+		return true
+	end
+
 	function controller:SetActiveTab(tabName)
 		return setActiveTab(tostring(tabName))
 	end
