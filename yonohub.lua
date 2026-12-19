@@ -571,74 +571,91 @@ function YonohubGui.new(options)
 	gui.Parent = resolveGuiParent(playerGui)
 
 	-- ============================================================
-	-- Layar intro (tampil sesaat saat script di-execute)
+	-- Layar intro (full layar, transparan, cuma teks besar di tengah)
 	-- ============================================================
-	local introOverlay, introTitleLbl, introSubLbl, introBarBg, introBarFill
+	local introOverlay, introTitleLbl, introSubLbl, introLine, introScale
 	if showIntro then
 		introOverlay = Instance.new("Frame")
 		introOverlay.Name = "IntroOverlay"
 		introOverlay.Size = UDim2.fromScale(1, 1)
-		introOverlay.BackgroundColor3 = DefaultTheme.PanelBg
-		introOverlay.BackgroundTransparency = 0
+		introOverlay.BackgroundTransparency = 1
 		introOverlay.BorderSizePixel = 0
+		introOverlay.Active = false
 		introOverlay.ZIndex = 1000
 		introOverlay.Parent = gui
+
+		local introHolder = Instance.new("Frame")
+		introHolder.Name = "IntroHolder"
+		introHolder.Size = UDim2.fromOffset(640, 120)
+		introHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+		introHolder.Position = UDim2.fromScale(0.5, 0.5)
+		introHolder.BackgroundTransparency = 1
+		introHolder.ZIndex = 1001
+		introHolder.Parent = introOverlay
+
+		introScale = Instance.new("UIScale")
+		introScale.Scale = 0.72
+		introScale.Parent = introHolder
 
 		introTitleLbl = Instance.new("TextLabel")
 		introTitleLbl.Name = "IntroTitle"
 		introTitleLbl.BackgroundTransparency = 1
-		introTitleLbl.Size = UDim2.new(0, 440, 0, 36)
-		introTitleLbl.AnchorPoint = Vector2.new(0.5, 0.5)
-		introTitleLbl.Position = UDim2.new(0.5, 0, 0.46, 0)
-		introTitleLbl.Font = Enum.Font.GothamBold
-		introTitleLbl.TextSize = 24
-		introTitleLbl.TextColor3 = DefaultTheme.TextMain
+		introTitleLbl.Size = UDim2.new(1, 0, 0, 64)
+		introTitleLbl.Position = UDim2.fromOffset(0, 10)
+		introTitleLbl.Font = Enum.Font.GothamBlack
+		introTitleLbl.TextSize = 52
+		introTitleLbl.TextColor3 = Color3.fromRGB(255, 255, 255)
+		introTitleLbl.TextStrokeTransparency = 0.55
+		introTitleLbl.TextStrokeColor3 = DefaultTheme.Accent
 		introTitleLbl.Text = introTitleText
 		introTitleLbl.TextTransparency = 1
-		introTitleLbl.ZIndex = 1001
-		introTitleLbl.Parent = introOverlay
+		introTitleLbl.ZIndex = 1002
+		introTitleLbl.Parent = introHolder
+
+		local introGradient = Instance.new("UIGradient")
+		introGradient.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(0.5, lightenColor(DefaultTheme.Accent, 0.4)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 255, 255)),
+		})
+		introGradient.Rotation = 0
+		introGradient.Parent = introTitleLbl
+
+		introLine = Instance.new("Frame")
+		introLine.Name = "IntroLine"
+		introLine.Size = UDim2.new(0, 0, 0, 3)
+		introLine.AnchorPoint = Vector2.new(0.5, 0.5)
+		introLine.Position = UDim2.new(0.5, 0, 0, 78)
+		introLine.BackgroundColor3 = DefaultTheme.Accent
+		introLine.BackgroundTransparency = 1
+		introLine.BorderSizePixel = 0
+		introLine.ZIndex = 1002
+		introLine.Parent = introHolder
+		addCorner(introLine, 2)
 
 		introSubLbl = Instance.new("TextLabel")
 		introSubLbl.Name = "IntroSubtitle"
 		introSubLbl.BackgroundTransparency = 1
-		introSubLbl.Size = UDim2.new(0, 440, 0, 18)
-		introSubLbl.AnchorPoint = Vector2.new(0.5, 0.5)
-		introSubLbl.Position = UDim2.new(0.5, 0, 0.515, 0)
-		introSubLbl.Font = Enum.Font.Gotham
-		introSubLbl.TextSize = 12
-		introSubLbl.TextColor3 = DefaultTheme.TextMuted
-		introSubLbl.Text = introSubtitleText
+		introSubLbl.Size = UDim2.new(1, 0, 0, 20)
+		introSubLbl.Position = UDim2.fromOffset(0, 90)
+		introSubLbl.Font = Enum.Font.GothamMedium
+		introSubLbl.TextSize = 14
+		introSubLbl.TextColor3 = Color3.fromRGB(225, 228, 236)
 		introSubLbl.TextTransparency = 1
-		introSubLbl.ZIndex = 1001
-		introSubLbl.Parent = introOverlay
+		introSubLbl.Text = introSubtitleText
+		introSubLbl.ZIndex = 1002
+		introSubLbl.Parent = introHolder
 
-		introBarBg = Instance.new("Frame")
-		introBarBg.Name = "IntroBarBg"
-		introBarBg.Size = UDim2.fromOffset(200, 3)
-		introBarBg.AnchorPoint = Vector2.new(0.5, 0.5)
-		introBarBg.Position = UDim2.new(0.5, 0, 0.57, 0)
-		introBarBg.BackgroundColor3 = DefaultTheme.OffBg
-		introBarBg.BackgroundTransparency = 1
-		introBarBg.BorderSizePixel = 0
-		introBarBg.ZIndex = 1001
-		introBarBg.Parent = introOverlay
-		addCorner(introBarBg, 2)
-
-		introBarFill = Instance.new("Frame")
-		introBarFill.Name = "IntroBarFill"
-		introBarFill.Size = UDim2.new(0, 0, 1, 0)
-		introBarFill.BackgroundColor3 = DefaultTheme.Accent
-		introBarFill.BackgroundTransparency = 1
-		introBarFill.BorderSizePixel = 0
-		introBarFill.ZIndex = 1002
-		introBarFill.Parent = introBarBg
-		addCorner(introBarFill, 2)
-
-		tween(introTitleLbl, { TextTransparency = 0 }, 0.3)
-		tween(introSubLbl, { TextTransparency = 0 }, 0.3)
-		tween(introBarBg, { BackgroundTransparency = 0.3 }, 0.3)
-		tween(introBarFill, { BackgroundTransparency = 0 }, 0.3)
-		tween(introBarFill, { Size = UDim2.new(1, 0, 1, 0) }, math.max(0.4, introHoldTime - 0.15))
+		tween(introScale, { Scale = 1 }, 0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		tween(introTitleLbl, { TextTransparency = 0 }, 0.45)
+		task.delay(0.15, function()
+			if introLine and introLine.Parent then
+				tween(introLine, { BackgroundTransparency = 0, Size = UDim2.new(0, 260, 0, 3) }, 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+			end
+			if introSubLbl and introSubLbl.Parent then
+				tween(introSubLbl, { TextTransparency = 0.1 }, 0.4)
+			end
+		end)
 	end
 
 	local connections = {}
@@ -2183,11 +2200,10 @@ function YonohubGui.new(options)
 	if showIntro and introOverlay then
 		task.delay(introHoldTime, function()
 			if isDestroyed then return end
-			tween(introTitleLbl, { TextTransparency = 1 }, 0.3)
+			tween(introScale, { Scale = 1.18 }, 0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			tween(introTitleLbl, { TextTransparency = 1 }, 0.35)
 			tween(introSubLbl, { TextTransparency = 1 }, 0.3)
-			tween(introBarBg, { BackgroundTransparency = 1 }, 0.3)
-			tween(introBarFill, { BackgroundTransparency = 1 }, 0.3)
-			tween(introOverlay, { BackgroundTransparency = 1 }, 0.35)
+			tween(introLine, { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 0, 3) }, 0.35)
 			revealMainPanel()
 			task.delay(0.4, function()
 				if not isDestroyed and introOverlay and introOverlay.Parent then
