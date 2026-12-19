@@ -488,9 +488,9 @@ function YonohubGui.new(options)
 	local showFooter = options.ShowFooter ~= false
 	local toggleKey = options.ToggleKey or Enum.KeyCode.RightShift
 	local showIntro = options.ShowIntro ~= false
-	local introHoldTime = tonumber(options.IntroDuration) or 1.1
+	local introHoldTime = tonumber(options.IntroDuration) or 5
 	local introTitleText = options.LoadingTitle or titleText
-	local introSubtitleText = options.LoadingSubtitle or "Menyiapkan antarmuka..."
+	local introSubtitleText = options.LoadingSubtitle or "Loading Yono HUB..."
 	local saveThemeEnabled = options.SaveTheme ~= false
 	local savePositionEnabled = options.SavePosition ~= false
 	local saveKey = options.SaveKey or tostring(game.PlaceId)
