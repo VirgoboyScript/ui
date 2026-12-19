@@ -487,6 +487,10 @@ function YonohubGui.new(options)
 	local footerText = options.FooterText or "Yonohub"
 	local showFooter = options.ShowFooter ~= false
 	local toggleKey = options.ToggleKey or Enum.KeyCode.RightShift
+	local showIntro = options.ShowIntro ~= false
+	local introHoldTime = tonumber(options.IntroDuration) or 1.1
+	local introTitleText = options.LoadingTitle or titleText
+	local introSubtitleText = options.LoadingSubtitle or "Menyiapkan antarmuka..."
 	local saveThemeEnabled = options.SaveTheme ~= false
 	local savePositionEnabled = options.SavePosition ~= false
 	local saveKey = options.SaveKey or tostring(game.PlaceId)
@@ -566,6 +570,77 @@ function YonohubGui.new(options)
 	applyGuiProtection(gui)
 	gui.Parent = resolveGuiParent(playerGui)
 
+	-- ============================================================
+	-- Layar intro (tampil sesaat saat script di-execute)
+	-- ============================================================
+	local introOverlay, introTitleLbl, introSubLbl, introBarBg, introBarFill
+	if showIntro then
+		introOverlay = Instance.new("Frame")
+		introOverlay.Name = "IntroOverlay"
+		introOverlay.Size = UDim2.fromScale(1, 1)
+		introOverlay.BackgroundColor3 = DefaultTheme.PanelBg
+		introOverlay.BackgroundTransparency = 0
+		introOverlay.BorderSizePixel = 0
+		introOverlay.ZIndex = 1000
+		introOverlay.Parent = gui
+
+		introTitleLbl = Instance.new("TextLabel")
+		introTitleLbl.Name = "IntroTitle"
+		introTitleLbl.BackgroundTransparency = 1
+		introTitleLbl.Size = UDim2.new(0, 440, 0, 36)
+		introTitleLbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		introTitleLbl.Position = UDim2.new(0.5, 0, 0.46, 0)
+		introTitleLbl.Font = Enum.Font.GothamBold
+		introTitleLbl.TextSize = 24
+		introTitleLbl.TextColor3 = DefaultTheme.TextMain
+		introTitleLbl.Text = introTitleText
+		introTitleLbl.TextTransparency = 1
+		introTitleLbl.ZIndex = 1001
+		introTitleLbl.Parent = introOverlay
+
+		introSubLbl = Instance.new("TextLabel")
+		introSubLbl.Name = "IntroSubtitle"
+		introSubLbl.BackgroundTransparency = 1
+		introSubLbl.Size = UDim2.new(0, 440, 0, 18)
+		introSubLbl.AnchorPoint = Vector2.new(0.5, 0.5)
+		introSubLbl.Position = UDim2.new(0.5, 0, 0.515, 0)
+		introSubLbl.Font = Enum.Font.Gotham
+		introSubLbl.TextSize = 12
+		introSubLbl.TextColor3 = DefaultTheme.TextMuted
+		introSubLbl.Text = introSubtitleText
+		introSubLbl.TextTransparency = 1
+		introSubLbl.ZIndex = 1001
+		introSubLbl.Parent = introOverlay
+
+		introBarBg = Instance.new("Frame")
+		introBarBg.Name = "IntroBarBg"
+		introBarBg.Size = UDim2.fromOffset(200, 3)
+		introBarBg.AnchorPoint = Vector2.new(0.5, 0.5)
+		introBarBg.Position = UDim2.new(0.5, 0, 0.57, 0)
+		introBarBg.BackgroundColor3 = DefaultTheme.OffBg
+		introBarBg.BackgroundTransparency = 1
+		introBarBg.BorderSizePixel = 0
+		introBarBg.ZIndex = 1001
+		introBarBg.Parent = introOverlay
+		addCorner(introBarBg, 2)
+
+		introBarFill = Instance.new("Frame")
+		introBarFill.Name = "IntroBarFill"
+		introBarFill.Size = UDim2.new(0, 0, 1, 0)
+		introBarFill.BackgroundColor3 = DefaultTheme.Accent
+		introBarFill.BackgroundTransparency = 1
+		introBarFill.BorderSizePixel = 0
+		introBarFill.ZIndex = 1002
+		introBarFill.Parent = introBarBg
+		addCorner(introBarFill, 2)
+
+		tween(introTitleLbl, { TextTransparency = 0 }, 0.3)
+		tween(introSubLbl, { TextTransparency = 0 }, 0.3)
+		tween(introBarBg, { BackgroundTransparency = 0.3 }, 0.3)
+		tween(introBarFill, { BackgroundTransparency = 0 }, 0.3)
+		tween(introBarFill, { Size = UDim2.new(1, 0, 1, 0) }, math.max(0.4, introHoldTime - 0.15))
+	end
+
 	local connections = {}
 	local function track(conn)
 		table.insert(connections, conn)
@@ -644,6 +719,7 @@ function YonohubGui.new(options)
 	root.Size = UDim2.fromOffset(panelWidth, currentExpandedHeight)
 	root.Position = defaultPos
 	root.BackgroundTransparency = 1
+	root.Visible = not showIntro
 	root.Parent = gui
 
 	local uiScale = Instance.new("UIScale")
@@ -1073,12 +1149,23 @@ function YonohubGui.new(options)
 		local onLip = scaleColor(currentAccentColor, 0.45)
 		local offLip = scaleColor(offBg, 0.5)
 
-		entry.btn.Text = isOn and entry.onText or entry.offText
-		entry.btn.TextColor3 = DefaultTheme.TextMain
-		entry.btn.BackgroundColor3 = isOn and onBg or offBg
-		entry.stroke.Color = isOn and onStroke or offStroke
-		entry.lip.BackgroundColor3 = isOn and onLip or offLip
-		entry.lip.BackgroundTransparency = isOn and 0.12 or 0.35
+		if entry.knob then
+			-- Gaya switch ala Rayfield: track + knob bulat yang bergeser
+			entry.btn.Text = ""
+			tween(entry.btn, { BackgroundColor3 = isOn and onBg or offBg }, 0.18)
+			entry.stroke.Color = isOn and onStroke or offStroke
+			tween(entry.knob, {
+				Position = isOn and UDim2.new(1, -17, 0.5, 0) or UDim2.new(0, 3, 0.5, 0),
+				BackgroundColor3 = isOn and Color3.new(1, 1, 1) or DefaultTheme.TextMuted,
+			}, 0.18)
+		else
+			entry.btn.Text = isOn and entry.onText or entry.offText
+			entry.btn.TextColor3 = DefaultTheme.TextMain
+			entry.btn.BackgroundColor3 = isOn and onBg or offBg
+			entry.stroke.Color = isOn and onStroke or offStroke
+			entry.lip.BackgroundColor3 = isOn and onLip or offLip
+			entry.lip.BackgroundTransparency = isOn and 0.12 or 0.35
+		end
 
 		if entry.rowStroke then
 			entry.rowStroke.Color = isOn and onStroke or lightenColor(currentStrokeColor or DefaultTheme.Stroke, 0.2)
@@ -2086,8 +2173,31 @@ function YonohubGui.new(options)
 	applyLiveStatsVisibility()
 
 	local targetScale = uiScale.Scale
-	uiScale.Scale = targetScale * 0.85
-	tween(uiScale, { Scale = targetScale }, 0.35, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
+
+	local function revealMainPanel()
+		root.Visible = true
+		uiScale.Scale = targetScale * 0.85
+		tween(uiScale, { Scale = targetScale }, 0.35, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out)
+	end
+
+	if showIntro and introOverlay then
+		task.delay(introHoldTime, function()
+			if isDestroyed then return end
+			tween(introTitleLbl, { TextTransparency = 1 }, 0.3)
+			tween(introSubLbl, { TextTransparency = 1 }, 0.3)
+			tween(introBarBg, { BackgroundTransparency = 1 }, 0.3)
+			tween(introBarFill, { BackgroundTransparency = 1 }, 0.3)
+			tween(introOverlay, { BackgroundTransparency = 1 }, 0.35)
+			revealMainPanel()
+			task.delay(0.4, function()
+				if not isDestroyed and introOverlay and introOverlay.Parent then
+					introOverlay:Destroy()
+				end
+			end)
+		end)
+	else
+		revealMainPanel()
+	end
 
 	local controller = {
 		ScreenGui = gui,
@@ -2982,7 +3092,7 @@ function YonohubGui.new(options)
 		addCorner(tGlow, 2)
 
 		local tLabel = Instance.new("TextLabel")
-		tLabel.Size = UDim2.new(1, -94, 1, 0)
+		tLabel.Size = UDim2.new(1, -72, 1, 0)
 		tLabel.Position = UDim2.fromOffset(13, 0)
 		tLabel.BackgroundTransparency = 1
 		tLabel.Text = text
@@ -2993,10 +3103,38 @@ function YonohubGui.new(options)
 		tLabel.ZIndex = 5
 		tLabel.Parent = tRow
 
-		local tBtn, tStroke, tLip = createSlim3DToggleButton(tRow, 64, 24, UDim2.new(1, -74, 0.5, -13))
+		-- Switch ala Rayfield (track pil + knob bulat)
+		local tBtn = Instance.new("TextButton")
+		tBtn.Name = "ToggleSwitch"
+		tBtn.Size = UDim2.fromOffset(40, 20)
+		tBtn.Position = UDim2.new(1, -52, 0.5, -10)
+		tBtn.BackgroundColor3 = currentHeaderBgColor or DefaultTheme.OffBg
+		tBtn.Text = ""
+		tBtn.BorderSizePixel = 0
+		tBtn.AutoButtonColor = false
+		tBtn.ZIndex = 7
+		tBtn.Parent = tRow
+		addCorner(tBtn, 10)
+		local tStroke = addStroke(tBtn, lightenColor(currentStrokeColor or DefaultTheme.OffStroke, 0.35), 1.3)
+
+		local tKnob = Instance.new("Frame")
+		tKnob.Name = "Knob"
+		tKnob.Size = UDim2.fromOffset(14, 14)
+		tKnob.AnchorPoint = Vector2.new(0, 0.5)
+		tKnob.Position = UDim2.new(0, 3, 0.5, 0)
+		tKnob.BackgroundColor3 = DefaultTheme.TextMuted
+		tKnob.BorderSizePixel = 0
+		tKnob.ZIndex = 8
+		tKnob.Parent = tBtn
+		addCorner(tKnob, 7)
+
+		local tLip = Instance.new("Frame") -- placeholder (tidak dipakai pada switch)
+		tLip.Visible = false
+		tLip.Parent = tBtn
 
 		local entry = {
 			btn = tBtn,
+			knob = tKnob,
 			stroke = tStroke,
 			lip = tLip,
 			rowStroke = tRowStroke,
@@ -3006,15 +3144,6 @@ function YonohubGui.new(options)
 			getActive = function() return currentToggleState end,
 		}
 		table.insert(toggleStyleEntries, entry)
-
-		attachButtonBounce(tBtn, {
-			ScaleMultiplier = 0.85,
-			DownColor = Color3.fromRGB(42, 46, 62),
-			Lip = tLip,
-			GetReleaseColor = function()
-				return currentToggleState and currentAccentColor or (currentHeaderBgColor or DefaultTheme.OffBg)
-			end,
-		})
 
 		local function paintToggle()
 			styleToggleState(entry, currentToggleState)
